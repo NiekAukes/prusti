@@ -1,6 +1,7 @@
 #![feature(rustc_private)]
 #![feature(associated_type_defaults)]
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 #![feature(never_type)]
 #![allow(clippy::needless_lifetimes)]
 

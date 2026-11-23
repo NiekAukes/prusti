@@ -241,7 +241,7 @@ impl PrustiTokenStream {
             self.tokens
                 .into_iter()
                 .map(|token| match token {
-                    PrustiToken::Group(_, _, box stream) => stream.parse_rust_only(),
+                    PrustiToken::Group(_, _, deref!(stream)) => stream.parse_rust_only(),
                     PrustiToken::Token(tree) => Ok(tree.to_token_stream()),
                     PrustiToken::BinOp(span, PrustiBinaryOp::Rust(op)) => Ok(op.to_tokens(span)),
                     _ => err(token.span(), "unexpected Prusti syntax"),
@@ -290,7 +290,7 @@ impl PrustiTokenStream {
     /// See https://matklad.github.io/2020/04/13/simple-but-powerful-pratt-parsing.html
     fn expr_bp(&mut self, min_bp: u8) -> syn::Result<TokenStream> {
         let mut lhs = match self.tokens.pop_front() {
-            Some(PrustiToken::Group(span, delimiter, box stream)) => {
+            Some(PrustiToken::Group(span, delimiter, deref!(stream))) => {
                 let mut group = proc_macro2::Group::new(delimiter, stream.parse()?);
                 group.set_span(span);
                 TokenTree::Group(group).to_token_stream()
@@ -362,7 +362,7 @@ impl PrustiTokenStream {
                 // current LHS. This way fragments of Rust code with higher-
                 // precedence operators (e.g. plus) are connected into atoms
                 // as far as our parser is concerned.
-                Some(PrustiToken::Group(span, delimiter, box stream)) => {
+                Some(PrustiToken::Group(span, delimiter, deref!(stream))) => {
                     let mut group = proc_macro2::Group::new(*delimiter, stream.clone().parse()?);
                     group.set_span(*span);
                     lhs.extend(TokenTree::Group(group).to_token_stream());
@@ -440,7 +440,7 @@ impl PrustiTokenStream {
 
     fn pop_group(&mut self, delimiter: Delimiter) -> Option<Self> {
         match self.tokens.pop_front() {
-            Some(PrustiToken::Group(_, del, box stream)) if del == delimiter => Some(stream),
+            Some(PrustiToken::Group(_, del, deref!(stream))) if del == delimiter => Some(stream),
             _ => None,
         }
     }
@@ -478,7 +478,7 @@ impl PrustiTokenStream {
 
     fn pop_parenthesized_group(&mut self) -> syn::Result<Self> {
         match self.tokens.pop_front() {
-            Some(PrustiToken::Group(_span, Delimiter::Parenthesis, box group)) => {
+            Some(PrustiToken::Group(_span, Delimiter::Parenthesis, deref!(group))) => {
                 Ok(group) // TODO: need to clone()?
             }
             _ => Err(error(self.source_span, "expected parenthesized group")),
@@ -552,7 +552,7 @@ impl PrustiTokenStream {
             &self.tokens[len - 2],
             &self.tokens[len - 1],
         ] {
-            [PrustiToken::BinOp(_, PrustiBinaryOp::Rust(RustOp::Comma)), PrustiToken::Token(TokenTree::Ident(ident)), PrustiToken::BinOp(_, PrustiBinaryOp::Rust(RustOp::Assign)), PrustiToken::Group(triggers_span, Delimiter::Bracket, box triggers)]
+            [PrustiToken::BinOp(_, PrustiBinaryOp::Rust(RustOp::Comma)), PrustiToken::Token(TokenTree::Ident(ident)), PrustiToken::BinOp(_, PrustiBinaryOp::Rust(RustOp::Assign)), PrustiToken::Group(triggers_span, Delimiter::Bracket, deref!(triggers))]
                 if ident == "triggers" =>
             {
                 let triggers = triggers

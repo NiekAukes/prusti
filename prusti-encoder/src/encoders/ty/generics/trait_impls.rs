@@ -352,7 +352,7 @@ impl TraitImplEnc {
     /// Whether every generic that `projection`'s left-hand side mentions is
     /// already in `bound`.
     fn projection_ready<'vir>(
-        projection: ty::ProjectionPredicate<'vir>,
+        projection: ty::ProjectionClause<'vir>,
         bound: &FxIndexMap<u32, vir::ExprDyn<'vir>>,
     ) -> bool {
         projection
@@ -449,10 +449,10 @@ impl TraitImplEnc {
         let mut checks = Vec::new();
 
         let trait_preds = caller_bounds
-            .iter()
+            .clone()
             .filter_map(ty::Clause::as_trait_clause)
             .map(ty::Binder::skip_binder)
-            .filter(|pred| pred.polarity == ty::PredicatePolarity::Positive)
+            .filter(|pred| pred.polarity == ty::ClausePolarity::Positive)
             // Holds of every type (see `BuiltinImplEnc`).
             .filter(|pred| Some(pred.def_id()) != tcx.lang_items().pointee_sized_trait());
         for trait_pred in trait_preds {
@@ -463,7 +463,6 @@ impl TraitImplEnc {
         }
 
         let mut proj_preds: Vec<_> = caller_bounds
-            .iter()
             .filter_map(ty::Clause::as_projection_clause)
             .map(ty::Binder::skip_binder)
             .collect();

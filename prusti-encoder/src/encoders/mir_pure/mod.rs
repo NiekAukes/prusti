@@ -477,7 +477,7 @@ impl<'vir: 'enc, 'enc> PureRvalueEnc<'vir> for Enc<'vir, 'enc> {
             mir::Operand::Copy(place) | mir::Operand::Move(place) => {
                 self.encode_place_snap((*place).into(), curr_ver)?
             }
-            mir::Operand::Constant(box constant) => {
+            mir::Operand::Constant(deref!(constant)) => {
                 self.encode_constant_snap(constant)?.upcast_ty().lazy()
             }
             mir::Operand::RuntimeChecks(_) => {

@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use proc_macro::TokenStream;
 

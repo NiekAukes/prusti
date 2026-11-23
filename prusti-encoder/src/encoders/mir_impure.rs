@@ -314,7 +314,7 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
                 self.stmts(stmt);
                 Ok(cast.into())
             }
-            mir::Rvalue::BinaryOp(op, box (l, r)) => Ok(self
+            mir::Rvalue::BinaryOp(op, deref!((l, r))) => Ok(self
                 .encode_binop_snap(rvalue_ty, *op, l, r, operand_snaps, span)?
                 .into()),
 
@@ -322,14 +322,14 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
                 .encode_unary_op_snap(rvalue_ty, *unop, operand, operand_snaps)?
                 .into()),
 
-            mir::Rvalue::Aggregate(box mir::AggregateKind::Array(..), elements) => Ok(self
+            mir::Rvalue::Aggregate(deref!(mir::AggregateKind::Array(..)), elements) => Ok(self
                 .encode_array_snap(rvalue_ty, elements, operand_snaps)?
                 .into()),
 
             mir::Rvalue::Aggregate(
-                box kind @ (mir::AggregateKind::Adt(..)
+                deref!(kind @ (mir::AggregateKind::Adt(..)
                 | mir::AggregateKind::Tuple
-                | mir::AggregateKind::Closure(..)),
+                | mir::AggregateKind::Closure(..))),
                 fields,
             ) => Ok(self
                 .encode_aggregate_snap(rvalue_ty, kind, fields, operand_snaps)?
@@ -1225,7 +1225,7 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
                 let ty_out = self.ty_use_impure(ty);
                 (self.encode_operand_snap(operand, &None)?, ty_out)
             }
-            mir::Operand::Constant(box constant) => {
+            mir::Operand::Constant(deref!(constant)) => {
                 let ty_out = self.ty_use_impure(ty);
                 let constant = self.encode_constant_snap(constant)?;
                 (constant.upcast_ty(), ty_out)
@@ -1249,7 +1249,7 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
             &mir::Operand::Move(source) | &mir::Operand::Copy(source) => {
                 Ok(self.encode_place_with_snap(Place::from(source))?.1)
             }
-            mir::Operand::Constant(box constant) => {
+            mir::Operand::Constant(deref!(constant)) => {
                 Ok(self.encode_constant_snap(constant)?.upcast_ty())
             }
             mir::Operand::RuntimeChecks(_) => todo!(),
@@ -1278,7 +1278,7 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
                 }
                 Ok(tmp)
             }
-            mir::Operand::Constant(box constant) => {
+            mir::Operand::Constant(deref!(constant)) => {
                 Ok(self.encode_constant_snap(constant)?.upcast_ty())
             }
             mir::Operand::RuntimeChecks(_) => todo!(),
@@ -2129,7 +2129,7 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
             // Assignments to the locals only serving specification-only arms
             // (necessarily scaffolding stores) are not encoded, since the
             // locals are not declared.
-            if let mir::StatementKind::Assign(box (dest, _)) = &statement.kind
+            if let mir::StatementKind::Assign(deref!((dest, _))) = &statement.kind
                 && let Some(local) = dest.as_local()
                 && self.spec_blocks.spec_arms.spec_only_locals.contains(&local)
             {
@@ -2139,7 +2139,7 @@ impl<'vir, 'enc, E: TaskEncoder> ImpureEncVisitor<'vir, 'enc, E> {
             let span = statement.source_info.span;
 
             match &statement.kind {
-                mir::StatementKind::Assign(box (dest, rvalue)) => {
+                mir::StatementKind::Assign(deref!((dest, rvalue))) => {
                     // What are we assigning to?
                     let proj_enc = self
                         .encode_place(Place::from(*dest))?

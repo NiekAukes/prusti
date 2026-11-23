@@ -530,7 +530,7 @@ impl<'tcx> TyData<'tcx, RustTyDatas> {
                             ),
                         )));
                 let param_env =
-                    ty::ParamEnv::new(vcx.tcx().mk_clauses(&[predicate.expect_clause()]));
+                    ty::ParamEnv::new(vcx.tcx(), [predicate.expect_clause()]);
                 (
                     GParams::new(gparams, param_env),
                     Self::args_from_generics([cst.into(), ty.into()]),

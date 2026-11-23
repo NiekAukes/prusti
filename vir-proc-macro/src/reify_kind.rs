@@ -94,13 +94,13 @@ impl ReifyKind {
         // is this a string? `&'vir str`
         if matches!(&field.ty, syn::Type::Reference(syn::TypeReference {
             mutability: None,
-            elem: box syn::Type::Path(syn::TypePath {
+            elem: deref!(syn::Type::Path(syn::TypePath {
                 qself: None,
                 path: syn::Path {
                     leading_colon: None,
                     segments,
                 },
-            }),
+            })),
             ..
         }) if segments.len() == 1 && matches!(&segments[0], syn::PathSegment {
             ident,
@@ -117,7 +117,7 @@ impl ReifyKind {
             &field.ty,
             syn::Type::Reference(syn::TypeReference {
                 mutability: None,
-                elem: box syn::Type::Slice(_),
+                elem: deref!(syn::Type::Slice(_)),
                 ..
             })
         ) {

@@ -77,10 +77,34 @@ fn process(mut args: Vec<String>) -> Result<(), i32> {
             // These are the libraries that files compiled with prusti-rustc get
             args.push("--extern".into());
             let lib_file = format!("lib{prusti_lib}.rlib");
-            args.push(format!(
-                "{prusti_lib}={}",
-                target_dir.join(lib_file).to_str().unwrap()
-            ));
+            // Newer cargo builds rlibs with `-Zembed-metadata=no`: the `.rlib` is a stub and the
+            // full metadata is in a sibling `.rmeta`. Cargo only uplifts the `.rlib` to
+            // `target_dir`, so prefer the copy in the per-unit build directory, which has the
+            // `.rmeta` next to it.
+            let unit_prefix = format!("lib{prusti_lib}-");
+            let with_rmeta = launch::build_unit_dirs(&target_dir)
+                .into_iter()
+                .filter_map(|dir| std::fs::read_dir(dir).ok())
+                .flatten()
+                .flatten()
+                .map(|entry| entry.path())
+                .filter(|path| {
+                    path.extension().is_some_and(|ext| ext == "rlib")
+                        && path
+                            .file_name()
+                            .and_then(|name| name.to_str())
+                            .is_some_and(|name| name.starts_with(&unit_prefix))
+                        && path.with_extension("rmeta").exists()
+                })
+                .max_by_key(|path| std::fs::metadata(path).and_then(|m| m.modified()).ok());
+            let lib_path = with_rmeta.unwrap_or_else(|| target_dir.join(lib_file));
+            args.push(format!("{prusti_lib}={}", lib_path.to_str().unwrap()));
+            // rustc also needs to be told where the full metadata of a stub rlib is.
+            let rmeta_path = lib_path.with_extension("rmeta");
+            if rmeta_path.exists() {
+                args.push("--extern".into());
+                args.push(format!("{prusti_lib}={}", rmeta_path.to_str().unwrap()));
+            }
         }
 
         // Avoid need for `main` function when running `prusti-rustc` directly

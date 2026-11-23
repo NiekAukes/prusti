@@ -191,7 +191,7 @@ impl SpecArms {
                 .iter()
                 .flat_map(|block| &body[*block].statements)
                 .find_map(|stmt| {
-                    let mir::StatementKind::Assign(box (dest, rvalue)) = &stmt.kind else {
+                    let mir::StatementKind::Assign(deref!((dest, rvalue))) = &stmt.kind else {
                         return None;
                     };
                     if dest.as_local() != Some(operand) {
@@ -213,7 +213,7 @@ impl SpecArms {
         // (encoded) ghost arm; both stay live.
         for block in &arms.blocks {
             for statement in &body[*block].statements {
-                if let mir::StatementKind::Assign(box (dest, _)) = &statement.kind {
+                if let mir::StatementKind::Assign(deref!((dest, _))) = &statement.kind {
                     arms.spec_only_locals.extend(dest.as_local());
                 }
             }
@@ -309,7 +309,7 @@ impl SpecArms {
         // continuation; only a candidate, since the block may also store
         // live unit locals (e.g. a unit `result` binding).
         for statement in &body[live_target].statements {
-            let mir::StatementKind::Assign(box (dest, rvalue)) = &statement.kind else {
+            let mir::StatementKind::Assign(deref!((dest, rvalue))) = &statement.kind else {
                 continue;
             };
             let mir::Rvalue::Use(mir::Operand::Constant(constant), _) = rvalue else {
@@ -668,7 +668,7 @@ impl SpecBlocks {
             let mut non_spec_statements = false;
             for stmt in &block_data.statements {
                 match stmt.kind {
-                    mir::StatementKind::Assign(box (dest, _))
+                    mir::StatementKind::Assign(deref!((dest, _)))
                         if dest.as_local().is_some_and(|local| {
                             !base.spec_arms.spec_only_locals.contains(&local)
                         }) =>
@@ -888,7 +888,7 @@ impl<'enc, 'vir> mir::visit::Visitor<'vir> for UsedLocals<'enc> {
             | mir::StatementKind::Nop
             | mir::StatementKind::BackwardIncompatibleDropHint { .. } => {}
             // Not encoded (stores to scaffolding locals and candidates).
-            mir::StatementKind::Assign(box (dest, _))
+            mir::StatementKind::Assign(deref!((dest, _)))
                 if dest.as_local().is_some_and(|local| {
                     self.arms.scaffolding.contains(&local) || self.unit_candidates.contains(&local)
                 }) => {}

@@ -32,19 +32,19 @@ impl<'vir: 'enc, 'enc> Enc<'vir, 'enc> {
                     .prim_to_snap(place_ref, metadata, value)
                     .upcast_ty())
             }
-            mir::Rvalue::BinaryOp(op, box (l, r)) => {
+            mir::Rvalue::BinaryOp(op, deref!((l, r))) => {
                 self.encode_binop_snap(rvalue_ty, *op, l, r, curr_ver, span)
             }
             mir::Rvalue::UnaryOp(unop, operand) => {
                 self.encode_unary_op_snap(rvalue_ty, *unop, operand, curr_ver)
             }
             mir::Rvalue::Aggregate(
-                box kind @ (mir::AggregateKind::Adt(..)
+                deref!(kind @ (mir::AggregateKind::Adt(..)
                 | mir::AggregateKind::Tuple
-                | mir::AggregateKind::Closure(..)),
+                | mir::AggregateKind::Closure(..))),
                 fields,
             ) => self.encode_aggregate_snap(rvalue_ty, kind, fields, curr_ver),
-            mir::Rvalue::Aggregate(box mir::AggregateKind::Array(..), elements) => {
+            mir::Rvalue::Aggregate(deref!(mir::AggregateKind::Array(..)), elements) => {
                 self.encode_array_snap(rvalue_ty, elements, curr_ver)
             }
             mir::Rvalue::Repeat(operand, len) => {

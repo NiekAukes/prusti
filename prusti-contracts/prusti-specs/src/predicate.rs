@@ -94,7 +94,7 @@ fn parse_predicate_internal(
                 "`predicate!` must specify an output type",
             ));
         }
-        syn::ReturnType::Type(_, box typ) => typ.to_token_stream(),
+        syn::ReturnType::Type(_, deref!(typ)) => typ.to_token_stream(),
     };
 
     if let Some(body) = input.body.take() {

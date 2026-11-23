@@ -155,14 +155,14 @@ impl<'vir: 'enc, 'enc> Enc<'vir, 'enc> {
             .enumerate()
             .rev()
             .find_map(|(index, stmt)| match &stmt.kind {
-                mir::StatementKind::Assign(box (
+                mir::StatementKind::Assign(deref!((
                     _,
-                    mir::Rvalue::Aggregate(box mir::AggregateKind::Closure(def_id, _), operands),
-                )) if *def_id == cl_def_id => Some((index, operands)),
+                    mir::Rvalue::Aggregate(deref!(mir::AggregateKind::Closure(def_id, _)), operands),
+                ))) if *def_id == cl_def_id => Some((index, operands)),
                 _ => None,
             });
         let assigns_variable = |stmt: &mir::Statement<'vir>| match &stmt.kind {
-            mir::StatementKind::Assign(box (dest, _)) => self.is_variable(dest.local),
+            mir::StatementKind::Assign(deref!((dest, _))) => self.is_variable(dest.local),
             _ => false,
         };
         let operands = match built {
@@ -229,7 +229,7 @@ impl<'vir: 'enc, 'enc> Enc<'vir, 'enc> {
             .iter()
             .flat_map(|block| &block.statements)
             .filter_map(|stmt| match &stmt.kind {
-                mir::StatementKind::Assign(box (dest, rvalue)) => Some((dest, rvalue)),
+                mir::StatementKind::Assign(deref!((dest, rvalue))) => Some((dest, rvalue)),
                 _ => None,
             })
     }

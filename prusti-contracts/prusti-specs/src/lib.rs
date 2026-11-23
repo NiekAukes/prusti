@@ -1,5 +1,6 @@
 #![deny(unused_must_use)]
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 #![feature(proc_macro_span)]
 // This Clippy chcek seems to be always wrong.
 #![allow(clippy::iter_with_drain)]

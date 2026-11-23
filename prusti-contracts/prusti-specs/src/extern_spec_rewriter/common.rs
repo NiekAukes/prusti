@@ -241,7 +241,7 @@ impl MethodParamsAsCallArguments for Punctuated<FnArg, Token![,]> {
             let span = param.span();
             match param {
                 FnArg::Typed(PatType {
-                    pat: box Pat::Ident(ident),
+                    pat: deref!(Pat::Ident(ident)),
                     ..
                 }) => {
                     let ident = &ident.ident;

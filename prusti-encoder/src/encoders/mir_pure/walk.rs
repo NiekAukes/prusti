@@ -309,7 +309,7 @@ impl<'vir: 'enc, 'enc> Enc<'vir, 'enc> {
                 | mir::StatementKind::ConstEvalCounter
                 | mir::StatementKind::Nop
                 | mir::StatementKind::BackwardIncompatibleDropHint { .. } => {} // nop
-                mir::StatementKind::Assign(box (dest, rvalue)) => {
+                mir::StatementKind::Assign(deref!((dest, rvalue))) => {
                     let span = stmt.source_info.span;
                     let curr_ver = &fragment.versions;
                     self.uses.start_assignment();

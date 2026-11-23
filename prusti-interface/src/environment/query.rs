@@ -6,7 +6,7 @@ use prusti_rustc_interface::{
     hir::{Attribute, HirId},
     infer::infer::InferCtxt,
     middle::ty::{
-        self, GenericArgsRef, PredicatePolarity, TraitPredicate, TyCtxt, TypeVisitableExt,
+        self, GenericArgsRef, ClausePolarity, TraitClause, TyCtxt, TypeVisitableExt,
     },
     span::{
         def_id::{DefId, LocalDefId},
@@ -126,9 +126,9 @@ impl<'tcx> EnvQuery<'tcx> {
             self.tcx,
             ObligationCause::dummy(),
             typing_env.param_env,
-            TraitPredicate {
+            TraitClause {
                 trait_ref,
-                polarity: PredicatePolarity::Positive,
+                polarity: ClausePolarity::Positive,
             },
         );
         let result = sc.select(&obligation);

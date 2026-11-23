@@ -322,10 +322,10 @@ fn process_attr(
             Pat::Lit(PatLit {
                 attrs: _,
                 expr:
-                    box Expr::Lit(ExprLit {
+                    deref!(Expr::Lit(ExprLit {
                         attrs: _,
                         lit: Lit::Str(lit_str),
-                    }),
+                    })),
             }) => {
                 let value = lit_str.value();
                 let count = value.matches("{}").count();
@@ -348,10 +348,10 @@ fn process_attr(
             Pat::Lit(PatLit {
                 attrs: _,
                 expr:
-                    box Expr::Lit(ExprLit {
+                    deref!(Expr::Lit(ExprLit {
                         attrs: _,
                         lit: Lit::Int(lit_int),
-                    }),
+                    })),
             }) => {
                 quote_spanned! {callsite_span=> #lit_int; }
             }
@@ -372,10 +372,10 @@ fn check_validity_of_args(
         if let Pat::Lit(PatLit {
             attrs: _,
             expr:
-                box Expr::Lit(ExprLit {
+                deref!(Expr::Lit(ExprLit {
                     attrs: _,
                     lit: Lit::Int(lit_int),
-                }),
+                })),
         }) = arg
         {
             let value: u32 = match lit_int.base10_parse() {
