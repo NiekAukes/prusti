@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 use prusti_contracts::*;
 
 struct List {
@@ -12,7 +13,7 @@ impl List {
     fn len(&self) -> usize {
         match self.next {
             None => 1,
-            Some(box ref tail) => tail.len() + 1
+            Some(deref!(ref tail)) => tail.len() + 1
         }
     }
 
@@ -22,7 +23,7 @@ impl List {
         if index == 0 {
             self.val
         } else {
-            if let Some(box ref tail) = self.next {
+            if let Some(deref!(ref tail)) = self.next {
                 tail.get(index - 1)
             } else {
                 unreachable!()
@@ -32,7 +33,7 @@ impl List {
 
     #[pure]
     fn sorted(&self) -> bool {
-        if let Some(box ref tail) = self.next {
+        if let Some(deref!(ref tail)) = self.next {
             self.val <= tail.val && tail.sorted()
         } else {
             true
@@ -45,7 +46,7 @@ impl List {
 // #[ensures(a.get(0) == old(a.get(0)))] // missing
 #[ensures(a.sorted())] //~ERROR: postcondition might not hold
 fn append(a: &mut List, v: i32) {
-    if let Some(box ref mut tail) = a.next {
+    if let Some(deref!(ref mut tail)) = a.next {
         append(tail, v);
     } else {
         a.next = Some(Box::new(List {

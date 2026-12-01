@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -18,7 +19,7 @@ impl Link {
     fn is_empty(&self) -> bool {
         match self {
             Link::Empty => true,
-            Link::More(box node) => false,
+            Link::More(deref!(node)) => false,
         }
     }
     #[pure]
@@ -27,7 +28,7 @@ impl Link {
     fn len(&self) -> usize {
         match self {
             Link::Empty => 0,
-            Link::More(box node) => 1 + node.next.len(),
+            Link::More(deref!(node)) => 1 + node.next.len(),
         }
     }
 }

@@ -1,5 +1,6 @@
 #![feature(nll)]
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -14,7 +15,7 @@ enum List {
 fn head(list: List) -> Option<i32> {
     let ret = match list {
         List::Nil => None,
-        List::Const { val, box next } => Some(val),
+        List::Const { val, next: deref!(next) } => Some(val),
     };
     assert!(false);  //~ERROR: might not hold
     ret
@@ -23,7 +24,7 @@ fn head(list: List) -> Option<i32> {
 fn tail(list: List) -> Option<List> {
     let ret = match list {
         List::Nil => None,
-        List::Const { val, box next } => Some(next),
+        List::Const { val, next: deref!(next) } => Some(next),
     };
     assert!(false);  //~ERROR: might not hold
     ret
@@ -32,7 +33,7 @@ fn tail(list: List) -> Option<List> {
 fn length(list: List) -> u32 {
     let ret = match list {
         List::Nil => 0,
-        List::Const { val, box next } => 1 + length(next),
+        List::Const { val, next: deref!(next) } => 1 + length(next),
     };
     assert!(false);  //~ERROR: might not hold
     ret
@@ -41,7 +42,7 @@ fn length(list: List) -> u32 {
 fn last_value(list: List) -> Option<i32> {
     let ret = match list {
         List::Nil => None,
-        List::Const { val, box next } => match last_value(next) {
+        List::Const { val, next: deref!(next) } => match last_value(next) {
             None => Some(val),
             Some(last) => Some(last),
         }
@@ -79,7 +80,7 @@ fn append(new_val: i32, list: List) -> List {
             val: new_val,
             next: Box::new(List::Nil)
         },
-        List::Const { val, box next } => List::Const {
+        List::Const { val, next: deref!(next) } => List::Const {
             val: val,
             next: Box::new(append(new_val, next))
         },
@@ -91,7 +92,7 @@ fn append(new_val: i32, list: List) -> List {
 fn revert(list: List) -> List {
     let ret = match list {
         List::Nil => List::Nil,
-        List::Const { val, box next } => append(val, revert(next))
+        List::Const { val, next: deref!(next) } => append(val, revert(next))
     };
     assert!(false);  //~ERROR: might not hold
     ret
@@ -105,7 +106,7 @@ struct Tree {
 
 fn take_left(tree: Tree) -> Option<Tree> {
     let ret = match tree.left {
-        Some(box left) => Some(left),
+        Some(deref!(left)) => Some(left),
         None => None,
     };
     assert!(false);  //~ERROR: might not hold

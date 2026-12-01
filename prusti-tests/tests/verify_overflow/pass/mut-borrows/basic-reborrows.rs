@@ -1,5 +1,6 @@
 //@ known-failure
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -63,14 +64,14 @@ fn use_list(_list: &mut ListNode) {}
 
 pub fn test3(list: &mut ListNode) -> &mut ListNode {
     match list.next {
-        Some(box ref mut node) => test3(node),
+        Some(deref!(ref mut node)) => test3(node),
         None => list,
     }
 }
 
 pub fn test4(list: &mut ListNode) {
     let last = match list.next {
-        Some(box ref mut node) => node,
+        Some(deref!(ref mut node)) => node,
         None => list,
     };
     use_list(last);

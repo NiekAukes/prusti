@@ -1,6 +1,7 @@
 //@ known-failure
 #![feature(nll)]
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -22,7 +23,7 @@ fn lookup(head: &List, index: isize) -> u32 {
         head.value
     } else {
         match head.next {
-            Some(box ref tail) => lookup(tail, index - 1),
+            Some(deref!(ref tail)) => lookup(tail, index - 1),
             None => diverging() //~ERROR: diverging
         }
     }
@@ -34,7 +35,7 @@ fn lookup2(head: &List, index: isize) -> u32 {
         head.value
     } else {
         match head.next {
-            Some(box ref tail) => lookup(tail, index - 1),
+            Some(deref!(ref tail)) => lookup(tail, index - 1),
             None => panic!() //~ERROR: might not hold
         }
     }
@@ -46,7 +47,7 @@ fn lookup3(head: &List, index: isize) -> u32 {
         head.value
     } else {
         match head.next {
-            Some(box ref tail) => lookup(tail, index - 1),
+            Some(deref!(ref tail)) => lookup(tail, index - 1),
             None => unreachable!() //~ERROR: might not hold
         }
     }
@@ -58,7 +59,7 @@ fn lookup4(head: &List, index: isize) -> u32 {
         head.value
     } else {
         match head.next {
-            Some(box ref tail) => lookup(tail, index - 1),
+            Some(deref!(ref tail)) => lookup(tail, index - 1),
             None => unimplemented!() //~ERROR: might not hold
         }
     }
@@ -70,7 +71,7 @@ fn lookup5(head: &List, index: isize) -> u32 {
         head.value
     } else {
         match head.next {
-            Some(box ref tail) => lookup(tail, index - 1),
+            Some(deref!(ref tail)) => lookup(tail, index - 1),
             None => {
                 assert!(false); //~ERROR: might not hold
                 0

@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 fn create_box(v: i32) -> Box<i32> {
     let x = Box::new(v);
@@ -21,7 +22,7 @@ struct Tree {
 
 fn take_left(tree: Tree) -> Option<Tree> {
     match tree.left {
-        Some(box left) => Some(left),
+        Some(deref!(left)) => Some(left),
         None => None,
     }
 }

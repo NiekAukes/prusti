@@ -1,5 +1,6 @@
 #![feature(nll)]
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 /// See issue #27
 
@@ -15,7 +16,7 @@ struct List {
 fn len(head: &List) -> usize {
     match head.next {
         None => 1,
-        Some(box ref tail) => 1
+        Some(deref!(ref tail)) => 1
     }
 }
 

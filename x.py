@@ -280,6 +280,12 @@ def package(mode: str, package_path: str):
         (f"target/{mode}/prusti-rustc*", "."),
         (f"target/{mode}/cargo-prusti*", "."),
         (f"target/verify/{mode}/libprusti_contracts.*", "."),
+        # Newer cargo builds rlibs without embedded metadata: the uplifted
+        # `libprusti_contracts.rlib` above is only a stub, and rustc needs the full
+        # `.rmeta` that sits next to the hashed `.rlib` in the per-unit build directory.
+        # `prusti-rustc` looks for this pair next to itself.
+        (f"target/verify/{mode}/build/prusti-contracts/*/out/libprusti_contracts-*.rlib", "."),
+        (f"target/verify/{mode}/build/prusti-contracts/*/out/libprusti_contracts-*.rmeta", "."),
         # `prusti-contracts-proc-macros` is only ever built as a dependency of
         # `prusti-contracts` (see `prusti-contracts-build/build.rs`, which builds
         # with `-p prusti-contracts`), so Cargo never uplifts its artifact to the

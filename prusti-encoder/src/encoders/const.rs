@@ -206,7 +206,7 @@ impl<'enc, 'vir: 'enc> Enc<'enc, 'vir> {
                         .inner
                         .field_snaps_to_snap(snaps)
                 }
-                _ => unreachable!(),
+                _ => panic!("Unsupported type for constant encoding: {:?}", ty),
             })
         })
     }

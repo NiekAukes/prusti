@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 fn main() {
     let x = 123;

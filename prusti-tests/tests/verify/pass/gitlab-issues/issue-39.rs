@@ -1,7 +1,8 @@
 //! Issue #39 "Suspicious `_old_old_1` variable name"
 
 #![feature(nll)]
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -15,7 +16,7 @@ struct List {
 fn len(head: &List) -> usize {
     match head.next {
         None => 1,
-        Some(box ref tail) => 1 + len(tail)
+        Some(deref!(ref tail)) => 1 + len(tail)
     }
 }
 
@@ -26,7 +27,7 @@ fn lookup(head: &List, index: usize) -> u32 {
         head.value
     } else {
         match head.next {
-            Some(box ref tail) => lookup(tail, index - 1),
+            Some(deref!(ref tail)) => lookup(tail, index - 1),
             None => unreachable!()
         }
     }

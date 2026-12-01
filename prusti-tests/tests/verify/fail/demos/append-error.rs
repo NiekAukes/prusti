@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 use prusti_contracts::*;
 
 struct List {
@@ -11,13 +12,13 @@ impl List {
     fn len(&self) -> usize {
         match self.next {
             None => 1,
-            Some(box ref tail) => tail.len() + 1
+            Some(deref!(ref tail)) => tail.len() + 1
         }
     }
 }
 
 fn append(a: &mut List, v: i32) {
-    if let Some(box ref mut tail) = a.next {
+    if let Some(deref!(ref mut tail)) = a.next {
         append(tail, v);
     } else {
         a.next = Some(Box::new(List {

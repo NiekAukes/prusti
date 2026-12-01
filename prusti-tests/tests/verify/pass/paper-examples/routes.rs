@@ -1,5 +1,6 @@
 //@ known-failure
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -24,7 +25,7 @@ struct Route { //list of Points
 #[ensures(result > 0)]
 fn length(r: &Route) -> i32 {
   1 + match r.rest {
-    Some(box ref q) => length(q),
+    Some(deref!(ref q)) => length(q),
     None => 0
   }
 }
@@ -34,7 +35,7 @@ fn length(r: &Route) -> i32 {
 fn get_nth_x(r: &Route, n: i32) -> i32 {
   if n == 0 { r.current.x } else {
     match r.rest {
-      Some(box ref r) => get_nth_x(r, n-1),
+      Some(deref!(ref r)) => get_nth_x(r, n-1),
       None => unreachable!()
     }
   }
@@ -57,7 +58,7 @@ fn borrow_nth(r:&mut Route, n: i32) ->
  &mut Point {
   if n == 0 { &mut r.current } else {
     match r.rest {
-      Some(box ref mut r) =>
+      Some(deref!(ref mut r)) =>
         borrow_nth(r, n-1),
       None => unreachable!()
     }

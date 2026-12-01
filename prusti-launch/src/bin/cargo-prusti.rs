@@ -55,7 +55,7 @@ where
 
     let features =
         if launch::enable_prusti_feature(&cargo_path, args_manifest_path) && !config::be_rustc() {
-            ["--features", "prusti-contracts/prusti"].iter()
+            ["--features", "prusti"].iter()
         } else {
             [].iter()
         };

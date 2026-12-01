@@ -1,4 +1,5 @@
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -13,7 +14,7 @@ impl List {
     fn len(&self) -> usize {
         match self.next {
             None => 1,
-            Some(box ref tail) => 1 + tail.len()
+            Some(deref!(ref tail)) => 1 + tail.len()
         }
     }
 }
@@ -27,7 +28,7 @@ fn from_nth(r: &mut List, n: usize) -> &mut List {
     } else {
         match r.next {
             None => unreachable!(),
-            Some(box ref mut tail) => from_nth(tail, n - 1)
+            Some(deref!(ref mut tail)) => from_nth(tail, n - 1)
         }
     }
 }

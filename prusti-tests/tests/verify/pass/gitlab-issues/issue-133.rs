@@ -1,6 +1,7 @@
 // This file contains all the examples from the proposal how to fix #133.
 
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 use prusti_contracts::*;
 
@@ -35,11 +36,11 @@ pub fn test2(cond1: bool, mut a: ListNode) {
     let mut x = &mut a;
     if cond1 {
         let y = match x.next {
-            Some(box ref mut node) => node,
+            Some(deref!(ref mut node)) => node,
             None => x,
         };
         x = match y.next {
-            Some(box ref mut node) => node,
+            Some(deref!(ref mut node)) => node,
             None => y,
         };
     } // a.value is dropped during the merge.
@@ -51,7 +52,7 @@ pub fn test2(cond1: bool, mut a: ListNode) {
 pub fn test2_1(cond1: bool, mut a: ListNode) {
     let mut x = &mut a;
     let x = match x.next {
-        Some(box ref mut node) => node,
+        Some(deref!(ref mut node)) => node,
         None => x,
     };
     use_list_node(x);
@@ -62,7 +63,7 @@ pub fn test2_2(cond1: bool, mut a: ListNode) {
     let mut x = &mut a;
     if cond1 {
         x = match x.next {
-            Some(box ref mut node) => node,
+            Some(deref!(ref mut node)) => node,
             None => x,
         };
     } // a.value is dropped during the merge.

@@ -1,5 +1,6 @@
 //@ known-failure
-#![feature(box_patterns)]
+#![feature(deref_patterns)]
+#![allow(incomplete_features)]
 
 //! An adaptation of the example from
 //! https://rust-unofficial.github.io/too-many-lists/first-final.html
@@ -35,7 +36,7 @@ impl Link {
     fn is_empty(&self) -> bool {
         match self {
             Link::Empty => true,
-            Link::More(box node) => false,
+            Link::More(deref!(node)) => false,
         }
     }
     #[pure]
@@ -44,7 +45,7 @@ impl Link {
     fn len(&self) -> usize {
         match self {
             Link::Empty => 0,
-            Link::More(box node) => 1 + node.next.len(),
+            Link::More(deref!(node)) => 1 + node.next.len(),
         }
     }
     #[pure]
@@ -52,7 +53,7 @@ impl Link {
     pub fn lookup(&self, index: usize) -> i32 {
         match self {
             Link::Empty => unreachable!(),
-            Link::More(box node) => {
+            Link::More(deref!(node)) => {
                 if index == 0 {
                     node.elem
                 } else {

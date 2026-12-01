@@ -82,8 +82,9 @@ fn process(mut args: Vec<String>) -> Result<(), i32> {
             // `target_dir`, so prefer the copy in the per-unit build directory, which has the
             // `.rmeta` next to it.
             let unit_prefix = format!("lib{prusti_lib}-");
-            let with_rmeta = launch::build_unit_dirs(&target_dir)
-                .into_iter()
+            // A packaged Prusti has the hashed pair directly in `target_dir`.
+            let with_rmeta = std::iter::once(target_dir.clone())
+                .chain(launch::build_unit_dirs(&target_dir))
                 .filter_map(|dir| std::fs::read_dir(dir).ok())
                 .flatten()
                 .flatten()
