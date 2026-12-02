@@ -1,0 +1,20 @@
+[package]
+name = "sylar-cuda-host"
+version = "0.1.0"
+edition = "2024"
+description = "Shim for cuda-host: re-exports the real crate, or a Prusti model of it"
+
+# The extern name must stay `cuda_host`: cuda-macros emits `::cuda_host::...`.
+[lib]
+name = "cuda_host"
+
+[features]
+default = ["real"]
+real = ["dep:real"]
+prusti = ["dep:prusti-contracts", "dep:sylar-macros"]
+
+[dependencies]
+real = { package = "cuda-host", git = "https://github.com/NVlabs/cuda-oxide.git", rev = "c45e296805f13ae1c835f6cd3454762af355e5f7", optional = true }
+prusti-contracts = { path = "../../../prusti-contracts/prusti-contracts", optional = true }
+sylar-macros = { path = "../../sylar-macros", optional = true }
+

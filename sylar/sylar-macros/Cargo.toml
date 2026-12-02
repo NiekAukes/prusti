@@ -1,0 +1,13 @@
+[package]
+name = "sylar-macros"
+version = "0.1.0"
+edition = "2024"
+description = "Prusti-mode stand-ins for the cuda-macros attributes: expand to plain Rust, never mention cuda_*"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"

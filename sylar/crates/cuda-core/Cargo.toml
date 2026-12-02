@@ -1,0 +1,19 @@
+[package]
+name = "sylar-cuda-core"
+version = "0.1.0"
+edition = "2024"
+description = "Shim for cuda-core: re-exports the real crate, or a Prusti model of it"
+
+# The extern name must stay `cuda_core`: cuda-macros emits `::cuda_core::...`.
+[lib]
+name = "cuda_core"
+
+[features]
+default = ["real"]
+real = ["dep:real"]
+prusti = ["dep:prusti-contracts"]
+
+[dependencies]
+real = { package = "cuda-core", version = "0.3.1", optional = true }
+prusti-contracts = { path = "../../../prusti-contracts/prusti-contracts", optional = true }
+

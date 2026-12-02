@@ -1,0 +1,21 @@
+[package]
+name = "sylar"
+version = "0.1.0"
+edition = "2024"
+description = "Facade over the CUDA crates with a Prusti-verifiable model backend"
+
+[features]
+oxide = ["sylar-cuda-core/real", "sylar-cuda-device/real", "sylar-cuda-host/real"]
+prusti = ["sylar-cuda-core/prusti", "sylar-cuda-device/prusti", "sylar-cuda-host/prusti"]
+
+[dependencies]
+sylar-cuda-core = { path = "crates/cuda-core", default-features = false }
+sylar-cuda-device = { path = "crates/cuda-device", default-features = false }
+sylar-cuda-host = { path = "crates/cuda-host", default-features = false }
+
+[dev-dependencies]
+prusti-contracts = { path = "../prusti-contracts/prusti-contracts" }
+
+[workspace]
+resolver = "3"
+members = ["sylar-macros", "crates/cuda-core", "crates/cuda-device", "crates/cuda-host"]
