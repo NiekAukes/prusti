@@ -8,13 +8,12 @@ description = "Shim for cuda-host: re-exports the real crate, or a Prusti model 
 [lib]
 name = "cuda_host"
 
-[features]
-default = ["real"]
-real = ["dep:real"]
-prusti = ["dep:prusti-contracts", "dep:sylar-macros"]
+[target.'cfg(not(prusti))'.dependencies]
+real = { package = "cuda-host", git = "https://github.com/NVlabs/cuda-oxide.git", rev = "c45e296805f13ae1c835f6cd3454762af355e5f7" }
 
-[dependencies]
-real = { package = "cuda-host", git = "https://github.com/NVlabs/cuda-oxide.git", rev = "c45e296805f13ae1c835f6cd3454762af355e5f7", optional = true }
-prusti-contracts = { path = "../../../prusti-contracts/prusti-contracts", optional = true }
-sylar-macros = { path = "../../sylar-macros", optional = true }
+[target.'cfg(prusti)'.dependencies]
+prusti-contracts = { path = "../../../prusti-contracts/prusti-contracts" }
+sylar-macros = { path = "../../sylar-macros" }
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(prusti)'] }
