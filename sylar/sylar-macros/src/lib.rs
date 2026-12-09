@@ -21,8 +21,16 @@ fn has_attr(attrs: &[Attribute], name: &str) -> bool {
 }
 
 const GPU_ONLY: &[&str] = &[
-    "kernel", "device", "constant", "launch_bounds", "launch_contract", "cluster_launch",
-    "cooperative_launch", "convergent", "readonly", "tile_export",
+    "kernel",
+    "device",
+    "constant",
+    "launch_bounds",
+    "launch_contract",
+    "cluster_launch",
+    "cooperative_launch",
+    "convergent",
+    "readonly",
+    "tile_export",
 ];
 
 macro_rules! emit_nothing {
@@ -35,8 +43,16 @@ macro_rules! emit_nothing {
 }
 
 emit_nothing!(
-    kernel, device, constant, launch_bounds, launch_contract, cluster_launch,
-    cooperative_launch, convergent, readonly, tile_export,
+    kernel,
+    device,
+    constant,
+    launch_bounds,
+    launch_contract,
+    cluster_launch,
+    cooperative_launch,
+    convergent,
+    readonly,
+    tile_export,
 );
 // `pure` is deliberately absent: it would clash with Prusti's `#[pure]`.
 // `cuda_launch`, `gpu_printf`, `ptx_asm` have no stub yet.
