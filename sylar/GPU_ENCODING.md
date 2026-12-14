@@ -128,13 +128,15 @@ mod kernels {
 ## Implementation steps
 
 0. **Spike** (done): `spike/vadd.vpr`, see results below.
-1. **sylar**: under `cfg(prusti)`, keep kernels instead of erasing them; turn
+1. **sylar** (done): under `cfg(prusti)`, keep kernels instead of erasing them; turn
    `#[kernel]` into a Prusti marker. This also stops kernel specs being dropped.
-   Make the id functions `#[pure] #[trusted]`.
-2. **VIR + prusti-viper**: optional annotations on methods, functions and statements;
-   lower them with `AstFactory::info` / `build_ast_node_with_info!`. Multi-value tags
-   (`"b0", "requires"`) need `annotation_info`, as `info` builds one-element `Seq`s.
-   This is the largest change.
+   Make the id functions `#[pure] #[trusted]`. See "Step 1: sylar in Prusti mode".
+2. **VIR + prusti-viper** (done): optional annotations on methods, functions and
+   statements (`vir::Annotations`, `vcx.mk_annotation(key, values)`, `.annotated(..)`);
+   lowered with `AstFactory::info`, which builds an `AnnotationInfo` and supports
+   multi-value tags (`"b0", "requires"`). On statements only `inhale`/`exhale` keep
+   their tags (a `debug_assert` catches others). Not yet tested end-to-end: nothing
+   emits a tag until step 3.
 3. **Encoder**: tag kernels and id functions; emit a bare `launch_k` stub per kernel
    and redirect host calls to it. Test: vadd.
 4. **Barriers**: `sync_threads!` (spec closure plus a marker call, like
@@ -157,6 +159,55 @@ java -Xss128m -cp viper_tools/backends/viperserver.jar viper.silicon.SiliconRunn
 | Tags survive parsing and printing (`--printTranslatedProgram`) on functions, methods, statements; multi-value tags | yes |
 | Tag on a `{ }` block survives printing | **no**: hence one tag per statement |
 
+## Step 1: sylar in Prusti mode
+
+What the macros and models do under `cfg(prusti)`:
+
+| Item | Prusti mode |
+|---|---|
+| `#[kernel]` | keeps the fn, adds `#[prusti::gpu_kernel]` (the marker step 3 reads with `has_prusti_attr`); arguments such as `launch_context` are dropped |
+| `#[device]`, `#[constant]`, `#[launch_bounds]`, ... | item unchanged |
+| `#[cuda_module] mod m` | keeps every item, adds `#[trusted]` `m::load` and one launcher per kernel on `m::LoadedModule` (`(stream, cfg, args..)`, all generic) |
+| `thread::index_1d()` | `#[pure] #[trusted]`, returns `ThreadIndex` (Viper function, future `@gpu_id("gtid")`) |
+| `ThreadIndex::get()` | `#[pure]`, not trusted (body `self.0`) |
+| `DisjointSlice::len()` | `#[pure] #[trusted]` |
+| `DisjointSlice::get_mut(idx)` | `#[trusted]`, `ensures matches!(result, Some(_)) ==> idx.get() < old(self.len())` |
+
+The `prusti::` attribute namespace needs no dependency: the Prusti driver registers the
+`prusti` tool for every crate it compiles. Specs on a kernel survive in either order
+(`#[requires] #[kernel]` and `#[kernel] #[requires]`).
+
+Decisions:
+- **No lifetimes in the model**: the real `DisjointSlice<'a, T, I>` and
+  `ThreadIndex<'kernel, I>` lose their lifetimes. Kernels writing `DisjointSlice<f32>`
+  compile unchanged; code naming the lifetime does not compile in Prusti mode.
+- **`get_mut` has a bounds contract**: without it vecadd fails on `a[idx_raw]`. It
+  speaks only about the result; the permission to the element comes with step 3.
+- **`matches!` instead of `is_some()`**: this branch has no pure spec for
+  `Option::is_some`.
+- **`DisjointSlice<T, I = ()>`** keeps its second parameter and `thread::Runtime2DIndex`,
+  so 2-D kernel signatures still resolve; only the 1-D `get_mut` exists.
+
+Example `examples/vadd`: cuda-oxide's vecadd kernel unchanged plus a `#[requires]`;
+the host side is cut down to the launch sequence. Its `Prusti.toml` sets
+`no_verify_deps = true`: dependencies are compiled by Prusti (their specs are exported)
+but not verified. Without it Prusti verifies the `sylar-macros` proc-macro, which takes
+many minutes.
+
+```bash
+cd sylar/examples/vadd
+PRUSTI_DUMP_VIPER_PROGRAM=true ../../../target/debug/cargo-prusti
+# dump: sylar/target/verify/log/viper_program/program-check.vpr
+```
+
+| Check | Result |
+|---|---|
+| vadd verifies (~30 s) | yes |
+| Without the `#[requires]`: "index may be out of bounds" at `a[idx_raw]` | yes |
+| Dump has method `vecadd` with its contract, functions `index_1d` and `ThreadIndex::get` | yes |
+| `thread::index_1d().get() == thread::index_1d().get()` provable | yes |
+| Non-Prusti build of the example (real cuda-oxide crates) | not tried |
+
 ## Open points and limits
 
 - **VerCors import untested**: VerCors needs a Silver→COL importer, either from the
@@ -176,5 +227,12 @@ java -Xss128m -cp viper_tools/backends/viperserver.jar viper.silicon.SiliconRunn
 - **Generics dropped**: real v2 output carries `Type` arguments, `p_Param` and
   `make_generic`/`make_concrete` wrappers around every element; the importer must
   either strip or understand them.
+- **Kernel holds the whole `DisjointSlice`**: after step 1 the `vecadd` method
+  requires `acc(p_..DisjointSlice(c))`; step 3 must replace it with the thread's
+  element predicate.
+- **Launcher stubs accept anything**: every argument is generic, and they copy the
+  kernel's `unsafe`-ness, while real cuda-oxide launchers are `unsafe fn` (hence an
+  "unnecessary `unsafe`" warning in the example). Step 3 replaces them with
+  `launch_k`.
 - Not tested: annotations on formal arguments or on individual `requires` clauses
   (not needed by this design).
