@@ -14,4 +14,4 @@ prusti-contracts = { path = "../prusti-contracts/prusti-contracts" }
 
 [workspace]
 resolver = "3"
-members = ["sylar-macros", "crates/cuda-core", "crates/cuda-device", "crates/cuda-host"]
+members = ["examples/vadd", "sylar-macros", "crates/cuda-core", "crates/cuda-device", "crates/cuda-host"]

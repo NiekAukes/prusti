@@ -1,0 +1,4 @@
+# Verify only this crate: the shims are trusted models, and verifying the
+# sylar-macros proc-macro takes many minutes for nothing.
+no_verify_deps = true
+check_overflows = false

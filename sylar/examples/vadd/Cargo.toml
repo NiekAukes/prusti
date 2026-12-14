@@ -1,0 +1,16 @@
+[package]
+name = "vadd"
+version = "0.1.0"
+edition = "2024"
+description = "cuda-oxide's vecadd kernel, verified with Prusti through the sylar models"
+publish = false
+
+# The shims keep the extern names cuda_core/cuda_device/cuda_host (see their Cargo.toml).
+[dependencies]
+sylar-cuda-core = { path = "../../crates/cuda-core" }
+sylar-cuda-device = { path = "../../crates/cuda-device" }
+sylar-cuda-host = { path = "../../crates/cuda-host" }
+prusti-contracts = { path = "../../../prusti-contracts/prusti-contracts" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(prusti)'] }

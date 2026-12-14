@@ -9,6 +9,9 @@ impl std::fmt::Display for DriverError {
 }
 impl std::error::Error for DriverError {}
 
+// The real crate exports these at the root too (`use cuda_core::{CudaContext, ..}`).
+pub use simt::{CudaContext, DeviceBuffer, Stream};
+
 pub mod simt {
     use super::*;
 
