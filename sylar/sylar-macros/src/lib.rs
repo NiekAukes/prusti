@@ -1,15 +1,16 @@
 //! Verification-mode stand-ins for the `cuda-macros` attributes.
 //!
 //! Nothing GPU-related is generated here:
-//! * `#[kernel]`, `#[device]`, ... on an item expand to *nothing*.
+//! * `#[kernel]` keeps the fn and adds the marker `#[prusti::gpu_kernel]` (the
+//!   `prusti` tool is registered by the Prusti driver for every crate it compiles).
+//! * `#[device]`, `#[launch_bounds]`, ... keep their item unchanged.
 //! * `#[cuda_module] mod m { .. }` drops every kernel/device fn and emits only
 //!   `#[trusted]` stubs: `m::load` and one launcher method per kernel on
 //!   `m::LoadedModule`. Launchers take `(stream, cfg, args..)` with every argument
 //!   generic, and return `Result<(), ::cuda_core::DriverError>`.
 //!
 //! Limitation: `#[requires]`/`#[ensures]` written on a kernel are dropped with it
-//! when the kernel sits inside `#[cuda_module]`. A standalone `#[requires] #[kernel]`
-//! would leave Prusti's generated spec items behind, so keep kernels in a module.
+//! when the kernel sits inside `#[cuda_module]`. Standalone kernels keep their specs.
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{Attribute, Item, ItemFn, ItemMod};
@@ -33,17 +34,24 @@ const GPU_ONLY: &[&str] = &[
     "tile_export",
 ];
 
-macro_rules! emit_nothing {
+/// Keeps the kernel and marks it for the encoder. Arguments such as
+/// `launch_context = ..` only matter for codegen and are dropped.
+#[proc_macro_attribute]
+pub fn kernel(_attr: TokenStream, item: TokenStream) -> TokenStream {
+    let item = proc_macro2::TokenStream::from(item);
+    quote!(#[prusti::gpu_kernel] #item).into()
+}
+
+macro_rules! passthrough {
     ($($name:ident),* $(,)?) => {$(
         #[proc_macro_attribute]
-        pub fn $name(_attr: TokenStream, _item: TokenStream) -> TokenStream {
-            TokenStream::new()
+        pub fn $name(_attr: TokenStream, item: TokenStream) -> TokenStream {
+            item
         }
     )*};
 }
 
-emit_nothing!(
-    kernel,
+passthrough!(
     device,
     constant,
     launch_bounds,
