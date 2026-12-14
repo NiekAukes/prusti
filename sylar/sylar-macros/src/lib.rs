@@ -4,13 +4,11 @@
 //! * `#[kernel]` keeps the fn and adds the marker `#[prusti::gpu_kernel]` (the
 //!   `prusti` tool is registered by the Prusti driver for every crate it compiles).
 //! * `#[device]`, `#[launch_bounds]`, ... keep their item unchanged.
-//! * `#[cuda_module] mod m { .. }` drops every kernel/device fn and emits only
-//!   `#[trusted]` stubs: `m::load` and one launcher method per kernel on
-//!   `m::LoadedModule`. Launchers take `(stream, cfg, args..)` with every argument
-//!   generic, and return `Result<(), ::cuda_core::DriverError>`.
-//!
-//! Limitation: `#[requires]`/`#[ensures]` written on a kernel are dropped with it
-//! when the kernel sits inside `#[cuda_module]`. Standalone kernels keep their specs.
+//! * `#[cuda_module] mod m { .. }` keeps every item (kernels expand through their
+//!   own `#[kernel]`, so their specs stay) and adds `#[trusted]` stubs: `m::load` and
+//!   one launcher method per kernel on `m::LoadedModule`. Launchers take
+//!   `(stream, cfg, args..)` with every argument generic, and return
+//!   `Result<(), ::cuda_core::DriverError>`.
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{Attribute, Item, ItemFn, ItemMod};
@@ -20,19 +18,6 @@ fn has_attr(attrs: &[Attribute], name: &str) -> bool {
         .iter()
         .any(|a| a.path().segments.last().is_some_and(|s| s.ident == name))
 }
-
-const GPU_ONLY: &[&str] = &[
-    "kernel",
-    "device",
-    "constant",
-    "launch_bounds",
-    "launch_contract",
-    "cluster_launch",
-    "cooperative_launch",
-    "convergent",
-    "readonly",
-    "tile_export",
-];
 
 /// Keeps the kernel and marks it for the encoder. Arguments such as
 /// `launch_context = ..` only matter for codegen and are dropped.
@@ -90,20 +75,18 @@ pub fn cuda_module(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some((_, items)) = m.content.take() else {
         return item;
     };
-    let (mut kept, mut stubs) = (Vec::new(), Vec::new());
-    for it in items {
-        match &it {
-            Item::Fn(f) if has_attr(&f.attrs, "kernel") => stubs.push(launcher(f)),
-            Item::Fn(f) if GPU_ONLY.iter().any(|n| has_attr(&f.attrs, n)) => {}
-            Item::Static(s) if has_attr(&s.attrs, "constant") => {}
-            _ => kept.push(it),
-        }
-    }
+    let stubs: Vec<_> = items
+        .iter()
+        .filter_map(|it| match it {
+            Item::Fn(f) if has_attr(&f.attrs, "kernel") => Some(launcher(f)),
+            _ => None,
+        })
+        .collect();
     let (attrs, vis, ident) = (&m.attrs, &m.vis, &m.ident);
     quote! {
         #(#attrs)*
         #vis mod #ident {
-            #(#kept)*
+            #(#items)*
             pub struct LoadedModule;
             #[::prusti_contracts::trusted]
             pub fn load<__C>(_ctx: &__C)
