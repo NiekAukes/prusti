@@ -1,0 +1,127 @@
+// Spike: hand-written target of the Prusti GPU encoding (see ../GPU_ENCODING.md).
+// VerCors reads the @gpu_* annotations and builds its own kernels, launches, barriers.
+//
+//   @gpu_id("x")       on an abstract function: its result is VerCors builtin x
+//   @gpu_kernel("k")   on a method: the code of one thread of kernel k
+//   @gpu_launch("k")   on an abstract method: host-side launch of k
+//   @gpu_barrier("b", "requires"|"ensures")  on exhale P / inhale Q: barrier contract
+//
+// Slices follow the v2 encoder (names as in its output), minus generics: no `Type`
+// arguments, no `p_Param`, Int instead of `s_UInt_usize`/`s_Int_i32`.
+
+// ---- v2 encoding of i32 and [i32] ----------------------------------------------
+
+field p_Int_i32_val: Int
+
+predicate p_Int_i32(self: Ref) {
+  acc(self.p_Int_i32_val)
+}
+
+function p_Int_i32_snap(self: Ref): Int
+  requires acc(p_Int_i32(self), wildcard)
+{
+  unfolding acc(p_Int_i32(self), wildcard) in self.p_Int_i32_val
+}
+
+// v2 writes a place by exhaling it, then calling this.
+method p_Int_i32_assign(self: Ref, value: Int)
+  ensures acc(p_Int_i32(self)) && p_Int_i32_snap(self) == value
+
+domain s_Slice {
+  function s_Slice_index(s: s_Slice, i: Int): Int        // value of element i
+  function s_Slice_index_ref(self: Ref, i: Int): Ref     // address of element i
+  function s_Slice_len(self: Ref): Int                   // v2: metadata of the fat reference
+}
+
+// Whole slice at self, as the host holds it. Abstract, as in v2.
+predicate p_Slice(self: Ref)
+
+function p_Slice_snap(self: Ref): s_Slice
+  requires acc(p_Slice(self), wildcard)
+
+// ---- thread ids ----------------------------------------------------------------
+
+@gpu_id("gsize")
+function gsize(): Int
+  ensures result >= 0
+
+@gpu_id("gtid")
+function gtid(): Int
+  ensures 0 <= result && result < gsize()
+
+// ---- kernel 1: vadd, barrier-free ----------------------------------------------
+// Rust: if let Some(s) = c.get_mut(i) { *s = a[i] + b[i] }
+// A thread holds only its own elements, as after v2's p_Slice_unfold_index.
+
+@gpu_kernel("vadd")
+method vadd(a: Ref, b: Ref, c: Ref)
+  requires s_Slice_len(a) == s_Slice_len(c) && s_Slice_len(b) == s_Slice_len(c)
+  requires gtid() < s_Slice_len(c) ==>
+    acc(p_Int_i32(s_Slice_index_ref(a, gtid())), 1/2) &&
+    acc(p_Int_i32(s_Slice_index_ref(b, gtid())), 1/2) &&
+    acc(p_Int_i32(s_Slice_index_ref(c, gtid())))
+  ensures gtid() < s_Slice_len(c) ==>
+    acc(p_Int_i32(s_Slice_index_ref(a, gtid())), 1/2) &&
+    acc(p_Int_i32(s_Slice_index_ref(b, gtid())), 1/2) &&
+    acc(p_Int_i32(s_Slice_index_ref(c, gtid()))) &&
+    p_Int_i32_snap(s_Slice_index_ref(c, gtid())) ==
+      p_Int_i32_snap(s_Slice_index_ref(a, gtid())) + p_Int_i32_snap(s_Slice_index_ref(b, gtid()))
+{
+  var i: Int := gtid()
+  if (i < s_Slice_len(c)) {
+    var v: Int := p_Int_i32_snap(s_Slice_index_ref(a, i)) + p_Int_i32_snap(s_Slice_index_ref(b, i))
+    exhale acc(p_Int_i32(s_Slice_index_ref(c, i)))
+    p_Int_i32_assign(s_Slice_index_ref(c, i), v)
+  }
+}
+
+// Bare stub: VerCors derives the kernel-level contract from the kernel itself.
+// Arguments: thread count n, then the kernel's arguments in order.
+@gpu_launch("vadd")
+method launch_vadd(n: Int, a: Ref, b: Ref, c: Ref)
+
+// ---- kernel 2: rotate, with a barrier ------------------------------------------
+// Each thread writes c[t] := a[t], syncs, then reads its neighbour c[(t+1) % n].
+// Silicon sees one thread: it trusts the barrier (exhale P; inhale Q).
+// VerCors must check that the P of all threads together implies their Q.
+
+@gpu_kernel("rotate")
+method rotate(a: Ref, c: Ref) returns (r: Int)
+  requires 0 < s_Slice_len(c) && s_Slice_len(c) == gsize() && s_Slice_len(a) == s_Slice_len(c)
+  requires acc(p_Int_i32(s_Slice_index_ref(a, gtid())), 1/2)
+  requires acc(p_Int_i32(s_Slice_index_ref(c, gtid())))
+  ensures  acc(p_Int_i32(s_Slice_index_ref(a, gtid())), 1/2)
+  ensures  acc(p_Int_i32(s_Slice_index_ref(c, (gtid() + 1) % s_Slice_len(c))), 1/2)
+  ensures  r == p_Int_i32_snap(s_Slice_index_ref(c, (gtid() + 1) % s_Slice_len(c)))
+{
+  var i: Int := gtid()
+  var n: Int := s_Slice_len(c)
+  exhale acc(p_Int_i32(s_Slice_index_ref(c, i)))
+  p_Int_i32_assign(s_Slice_index_ref(c, i), p_Int_i32_snap(s_Slice_index_ref(a, i)))
+
+  // One tag per statement: the printer flattens a { } block and keeps its tag only
+  // on the first statement, so a tag on the block itself would lose the inhale.
+  @gpu_barrier("b0", "requires")
+  exhale acc(p_Int_i32(s_Slice_index_ref(c, i)))
+  @gpu_barrier("b0", "ensures")
+  inhale acc(p_Int_i32(s_Slice_index_ref(c, (i + 1) % n)), 1/2)
+
+  r := p_Int_i32_snap(s_Slice_index_ref(c, (i + 1) % n))
+}
+
+// ---- host ----------------------------------------------------------------------
+// Rust: module.vadd(&stream, cfg, &a, &b, &mut c)?  with cfg covering len(c) threads.
+// The host holds whole slices (p_Slice); VerCors must know that p_Slice(c) is the
+// p_Int_i32 of every element (v2's p_Slice_unfold_index / p_Slice_fold_index).
+
+method host(a: Ref, b: Ref, c: Ref)
+  requires s_Slice_len(a) == s_Slice_len(c) && s_Slice_len(b) == s_Slice_len(c)
+  requires acc(p_Slice(a), 1/2) && acc(p_Slice(b), 1/2) && acc(p_Slice(c))
+{
+  launch_vadd(s_Slice_len(c), a, b, c)
+  // VerCors must prove this. Silicon fails here: the stub promises nothing.
+  assert forall i: Int :: { s_Slice_index(p_Slice_snap(c), i) }
+    0 <= i && i < s_Slice_len(c) ==>
+      s_Slice_index(p_Slice_snap(c), i) ==
+        s_Slice_index(p_Slice_snap(a), i) + s_Slice_index(p_Slice_snap(b), i)
+}

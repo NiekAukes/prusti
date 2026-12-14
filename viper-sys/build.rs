@@ -915,7 +915,10 @@ fn main() {
                 method!("field"),
                 method!("perm"),
                 method!("entry"),
-            ])
+            ]),
+            java_class!("viper.silver.ast.AnnotationInfo", vec![
+                constructor!(),
+            ]),
         ])
         .generate(&generated_dir)
         .unwrap_or_else(|e| {

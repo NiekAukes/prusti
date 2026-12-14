@@ -50,22 +50,39 @@ macro_rules! map_to_jobject_pairs {
 }
 
 #[macro_export]
+macro_rules! build_ast_node_with_info {
+    ($self:expr, $wrapper:ident, $($java_class:ident)::+, $info:expr, $($args:expr),+) => {{
+        let obj = $self.jni.unwrap_result($self.env.with_local_frame(16, move || {
+            $($java_class)::+::with($self.env).new($($args),+, $info, $self.no_trafos())
+        }));
+        $wrapper::new(obj)
+    }};
+}
+
+#[macro_export]
 macro_rules! build_ast_node_with_pos {
     ($self:expr, $wrapper:ident, $($java_class:ident)::+, $($args:expr),+) => {
-         {
-            let obj = $self.jni.unwrap_result(
-                $self.env.with_local_frame(16, move || {
-                    $($java_class)::+::with($self.env).new(
-                        $($args),+ ,
-                        $self.no_info(),
-                        $self.no_trafos(),
-                    )
-                })
-            );
-            $wrapper::new(obj)
-        }
+        build_ast_node_with_info!($self, $wrapper, $($java_class)::+, $self.no_info(), $($args),+)
     };
 }
+
+// #[macro_export]
+// macro_rules! build_ast_node_with_pos {
+//     ($self:expr, $wrapper:ident, $($java_class:ident)::+, $($args:expr),+) => {
+//          {
+//             let obj = $self.jni.unwrap_result(
+//                 $self.env.with_local_frame(16, move || {
+//                     $($java_class)::+::with($self.env).new(
+//                         $($args),+ ,
+//                         $self.no_info(),
+//                         $self.no_trafos(),
+//                     )
+//                 })
+//             );
+//             $wrapper::new(obj)
+//         }
+//     };
+// }
 
 #[macro_export]
 macro_rules! build_ast_node {
