@@ -4,8 +4,8 @@ use prusti_rustc_interface::span::DUMMY_SP;
 
 use super::{walk::Simplifier, LiteralInverse, SimplifyCtx};
 use crate::{
-    data::*, gendata::*, refs::*, BinOpKind::*, CastType, Dyn, TypeData, TypeKind, VirCtxt,
-    TYPE_BOOL, TYPE_INT, TYPE_REF,
+    data::*, gendata::*, refs::*, Annotations, BinOpKind::*, CastType, Dyn, TypeData, TypeKind,
+    VirCtxt, TYPE_BOOL, TYPE_INT, TYPE_REF,
 };
 
 /// Builds expressions over `Bool` and `Int` locals and the adt
@@ -134,6 +134,7 @@ fn with_user_level(
                 name,
                 args: &[],
                 ret: TYPE_INT.as_dyn(),
+                annotations: Annotations::default(),
                 pres,
                 posts: &[],
                 decreases: vcx.alloc(DecreasesGenData::None),

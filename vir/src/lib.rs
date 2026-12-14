@@ -22,7 +22,9 @@ mod viper_ident;
 mod r#type;
 mod visit;
 mod fold;
+mod annotation;
 
+pub use annotation::*;
 pub use callable::*;
 pub use context::*;
 pub use data::*;

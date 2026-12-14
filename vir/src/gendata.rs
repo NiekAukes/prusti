@@ -1,6 +1,7 @@
 use std::fmt::Debug;
 
 use crate::{
+    annotation::Annotations,
     data::*,
     debug_info::{DebugInfo, DEBUGINFO_NONE},
     genrefs::*,
@@ -552,6 +553,8 @@ pub struct FunctionGenData<'vir, Curr, Next> {
     pub args: &'vir [LocalDeclDyn<'vir>],
     #[vir(reify_pass, is_ref)]
     pub ret: TypeDyn<'vir>,
+    #[vir(reify_pass)]
+    pub annotations: Annotations<'vir>,
     pub pres: &'vir [ExprGenBool<'vir, Curr, Next>],
     pub posts: &'vir [ExprGenBool<'vir, Curr, Next>],
     pub decreases: DecreasesGen<'vir, Curr, Next>,
@@ -591,6 +594,8 @@ pub struct StmtGenData<'vir, Curr, Next> {
     pub kind: StmtKindGen<'vir, Curr, Next>,
     // #[vir(reify_pass)] pub debug_info: DebugInfo<'vir>,
     #[vir(reify_pass)]
+    pub annotations: Annotations<'vir>,
+    #[vir(reify_pass)]
     pub span: Option<&'vir VirSpan<'vir>>,
 }
 
@@ -598,6 +603,7 @@ impl<'vir, Curr: 'vir, Next: 'vir> StmtGenData<'vir, Curr, Next> {
     pub fn new(kind: StmtKindGen<'vir, Curr, Next>) -> Self {
         with_vcx(|vcx| Self {
             kind,
+            annotations: Annotations::default(),
             // debug_info: DebugInfo::new(vcx),
             span: vcx.top_span(),
         })
@@ -690,6 +696,8 @@ pub struct MethodGenData<'vir, Curr, Next> {
     pub args: &'vir [LocalDeclDyn<'vir>],
     #[vir(reify_pass)]
     pub rets: &'vir [LocalDeclDyn<'vir>],
+    #[vir(reify_pass)]
+    pub annotations: Annotations<'vir>,
     // TODO: pre/post - add a comment variant
     pub pres: &'vir [ExprGenBool<'vir, Curr, Next>],
     pub posts: &'vir [ExprGenBool<'vir, Curr, Next>],
