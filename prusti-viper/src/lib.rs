@@ -657,7 +657,7 @@ impl<'vir, 'v> ToViper<'vir, 'v> for vir::Function<'vir> {
             vir::DecreasesGenData::Star => Some(ctx.ast.decreases_star()),
             vir::DecreasesGenData::None => None,
         };
-        ctx.ast.function(
+        ctx.ast.function_with_info(
             self.name,
             &self
                 .args
@@ -678,6 +678,7 @@ impl<'vir, 'v> ToViper<'vir, 'v> for vir::Function<'vir> {
                 .collect::<Vec<_>>(),
             ctx.ast.no_position(), // TODO: position (each function should have its own)
             self.expr.map(|v| v.to_viper_no_pos(ctx)),
+            ctx.ast.info(self.annotations.0),
         )
     }
 }
@@ -778,7 +779,7 @@ impl<'vir, 'v, T: CompType> ToViper<'vir, 'v> for vir::LocalDeclData<'vir, T> {
 impl<'vir, 'v> ToViper<'vir, 'v> for vir::Method<'vir> {
     type Output = viper::Method<'v>;
     fn to_viper(&self, ctx: &ToViperContext<'vir, 'v>, _pos: Position) -> Self::Output {
-        ctx.ast.method(
+        ctx.ast.method_with_info(
             self.name,
             &self
                 .args
@@ -820,6 +821,7 @@ impl<'vir, 'v> ToViper<'vir, 'v> for vir::Method<'vir> {
                 });
                 ctx.ast.seqn(&result, &declarations)
             }),
+            ctx.ast.info(self.annotations.0),
         )
     }
 }
@@ -988,20 +990,32 @@ impl<'vir, 'v> ToViper<'vir, 'v> for vir::CollectionLiteral<'vir> {
 impl<'vir, 'v> ToViper<'vir, 'v> for vir::Stmt<'vir> {
     type Output = viper::Stmt<'v>;
     fn to_viper(&self, ctx: &ToViperContext<'vir, 'v>, _pos: Position) -> Self::Output {
+        debug_assert!(
+            self.annotations.0.is_empty()
+                || matches!(
+                    self.kind,
+                    vir::StmtKindGenData::Inhale(_) | vir::StmtKindGenData::Exhale(_)
+                ),
+            "annotations are only lowered on inhale/exhale, would be lost here"
+        );
         match self.kind {
             vir::StmtKindGenData::Comment(v) => ctx.ast.comment(v),
-            vir::StmtKindGenData::Exhale(v) => ctx
-                .ast
-                .exhale(v.to_viper_no_pos(ctx), ctx.span_to_pos(self.span)),
+            vir::StmtKindGenData::Exhale(v) => ctx.ast.exhale_with_info(
+                v.to_viper_no_pos(ctx),
+                ctx.span_to_pos(self.span),
+                ctx.ast.info(self.annotations.0),
+            ),
             vir::StmtKindGenData::Assert(v) => ctx
                 .ast
                 .assert(v.to_viper_no_pos(ctx), ctx.span_to_pos(self.span)),
             vir::StmtKindGenData::Fold(pred) => ctx
                 .ast
                 .fold_with_pos(pred.to_viper_no_pos(ctx), ctx.span_to_pos(self.span)),
-            vir::StmtKindGenData::Inhale(v) => ctx
-                .ast
-                .inhale(v.to_viper_no_pos(ctx), ctx.span_to_pos(self.span)),
+            vir::StmtKindGenData::Inhale(v) => ctx.ast.inhale_with_info(
+                v.to_viper_no_pos(ctx),
+                ctx.span_to_pos(self.span),
+                ctx.ast.info(self.annotations.0),
+            ),
             vir::StmtKindGenData::LocalDecl(decl, Some(expr)) => ctx.ast.local_var_assign(
                 ctx.ast.local_var_with_pos(
                     decl.name,

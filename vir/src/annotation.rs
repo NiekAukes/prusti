@@ -4,8 +4,7 @@
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::{
-    with_vcx, FunctionGen, FunctionGenData, MethodGen, MethodGenData, StmtGen, StmtGenData,
-    VirCtxt,
+    with_vcx, FunctionGen, FunctionGenData, MethodGen, MethodGenData, StmtGen, StmtGenData, VirCtxt,
 };
 
 /// Viper `AnnotationInfo`: e.g. ("gpu_barrier", ["b0", "requires"]).
@@ -45,18 +44,33 @@ impl<'tcx> VirCtxt<'tcx> {
 
 impl<'vir, Curr, Next> MethodGenData<'vir, Curr, Next> {
     pub fn annotated(&'vir self, annotations: Annotations<'vir>) -> MethodGen<'vir, Curr, Next> {
-        with_vcx(|vcx| vcx.alloc(Self { annotations, ..*self }))
+        with_vcx(|vcx| {
+            vcx.alloc(Self {
+                annotations,
+                ..*self
+            })
+        })
     }
 }
 
 impl<'vir, Curr, Next> FunctionGenData<'vir, Curr, Next> {
     pub fn annotated(&'vir self, annotations: Annotations<'vir>) -> FunctionGen<'vir, Curr, Next> {
-        with_vcx(|vcx| vcx.alloc(Self { annotations, ..*self }))
+        with_vcx(|vcx| {
+            vcx.alloc(Self {
+                annotations,
+                ..*self
+            })
+        })
     }
 }
 
 impl<'vir, Curr, Next> StmtGenData<'vir, Curr, Next> {
     pub fn annotated(&'vir self, annotations: Annotations<'vir>) -> StmtGen<'vir, Curr, Next> {
-        with_vcx(|vcx| vcx.alloc(Self { annotations, ..*self }))
+        with_vcx(|vcx| {
+            vcx.alloc(Self {
+                annotations,
+                ..*self
+            })
+        })
     }
 }

@@ -86,6 +86,21 @@ impl<'a> AstFactory<'a> {
         pos: Position,
         body: Option<Expr>,
     ) -> Function<'a> {
+        self.function_with_info(name, formal_args, typ, pres, posts, pos, body, self.no_info())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn function_with_info(
+        &self,
+        name: &str,
+        formal_args: &[LocalVarDecl],
+        typ: Type,
+        pres: &[Expr],
+        posts: &[Expr],
+        pos: Position,
+        body: Option<Expr>,
+        info: JObject,
+    ) -> Function<'a> {
         let obj = self.jni.unwrap_result(ast::Function::with(self.env).new(
             self.jni.new_string(name),
             self.jni.new_seq(&map_to_jobjects!(formal_args)),
@@ -97,7 +112,7 @@ impl<'a> AstFactory<'a> {
                 Some(x) => self.jni.new_option(Some(x.to_jobject())),
             },
             pos.to_jobject(),
-            self.no_info(),
+            info,
             self.no_trafos(),
         ));
         Function::new(obj)
@@ -112,6 +127,20 @@ impl<'a> AstFactory<'a> {
         posts: &[Expr],
         body: Option<Stmt>,
     ) -> Method<'a> {
+        self.method_with_info(name, formal_args, formal_returns, pres, posts, body, self.no_info())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn method_with_info(
+        &self,
+        name: &str,
+        formal_args: &[LocalVarDecl],
+        formal_returns: &[LocalVarDecl],
+        pres: &[Expr],
+        posts: &[Expr],
+        body: Option<Stmt>,
+        info: JObject,
+    ) -> Method<'a> {
         let obj = self.jni.unwrap_result(ast::Method::with(self.env).new(
             self.jni.new_string(name),
             self.jni.new_seq(&map_to_jobjects!(formal_args)),
@@ -123,7 +152,7 @@ impl<'a> AstFactory<'a> {
                 Some(x) => self.jni.new_option(Some(x.to_jobject())),
             },
             self.no_position().to_jobject(),
-            self.no_info(),
+            info,
             self.no_trafos(),
         ));
         Method::new(obj)

@@ -49,17 +49,7 @@ impl<'a> AstFactory<'a> {
         )
     }
 
-    /// Creates a new `AnnotationInfo` object with the specified key and associated values.
-    fn annotation_info(&self, key: &str, values: &[&str]) -> JObject<'_> {
-        let values: Vec<JObject> = values.iter().map(|v| self.jni.new_string(*v)).collect();
-        let map = self
-            .jni
-            .new_map(&[(self.jni.new_string(key), self.jni.new_seq(&values))]);
-        self.jni
-            .unwrap_result(ast::AnnotationInfo::with(self.env).new(map))
-    }
-
-    fn info(&self, annotations: &[(&str, &str)]) -> JObject<'_> {
+    pub fn info(&self, annotations: &[(&str, &[&str])]) -> JObject<'_> {
         if annotations.is_empty() {
             return self.no_info();
         }
@@ -68,7 +58,11 @@ impl<'a> AstFactory<'a> {
             .map(|&(k, v)| {
                 (
                     self.jni.new_string(k),
-                    self.jni.new_seq(&[self.jni.new_string(v)]),
+                    self.jni.new_seq(
+                        &v.iter()
+                            .map(|s| self.jni.new_string(*s))
+                            .collect::<Vec<_>>(),
+                    ),
                 )
             })
             .collect();
