@@ -43,8 +43,14 @@ pub mod thread {
     /// thread are provably equal.
     #[pure]
     #[trusted]
-    pub fn index_1d() -> ThreadIndex {
+    #[prusti::gpu_id = "gtid"]
+    pub fn gtid() -> usize {
         unimplemented!()
+    }
+
+    #[pure]
+    pub fn index_1d() -> ThreadIndex {
+        ThreadIndex(gtid())
     }
 
     pub struct Runtime2DIndex;

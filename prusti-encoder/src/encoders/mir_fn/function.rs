@@ -1,3 +1,4 @@
+use prusti_interface::{environment::EnvQuery, utils::read_prusti_attr};
 use prusti_rustc_interface::span::def_id::DefId;
 use task_encoder::{EncodeFullResult, OutputRefAny, TaskEncoder, TaskEncoderDependencies};
 use vir::{CastType, FunctionIdn};
@@ -260,6 +261,12 @@ impl TaskEncoder for FunctionEnc {
                 expr.is_none().then_some(&vir::DecreasesGenData::Star),
                 expr,
             );
+            let attrs = EnvQuery::new(vcx.tcx()).get_attributes(def_id);
+            let function = match read_prusti_attr("gpu_id", attrs) {
+                Some(id) => function.annotated(vcx.mk_annotation("gpu_id", &[&id])),
+                None => function,
+            };
+
             Ok((FunctionEncOutput { function }, ()))
         })
     }

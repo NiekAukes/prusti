@@ -1,5 +1,5 @@
 use pcg::borrow_pcg::FunctionData;
-use prusti_interface::PrustiError;
+use prusti_interface::{PrustiError, environment::EnvQuery, utils::has_prusti_attr};
 use prusti_rustc_interface::{middle::mir, span::def_id::DefId};
 use task_encoder::{
     EncodeFullError, EncodeFullResult, OutputRefAny, TaskEncoder, TaskEncoderDependencies,
@@ -416,19 +416,22 @@ impl TaskEncoder for MethodEnc {
             // derive false.
             posts.extend(tie);
 
-            Ok((
-                MethodEncOutput {
-                    method: vcx.mk_method(
-                        method_ref,
-                        (&args, generics.ty_decls(), generics.const_decls()),
-                        &[],
-                        vcx.alloc_slice(&pres),
-                        vcx.alloc_slice(&posts),
-                        blocks.map(|blocks| vcx.alloc_slice(&blocks)),
-                    ),
-                },
-                (),
-            ))
+            let method = vcx.mk_method(
+                method_ref,
+                (&args, generics.ty_decls(), generics.const_decls()),
+                &[],
+                vcx.alloc_slice(&pres),
+                vcx.alloc_slice(&posts),
+                blocks.map(|blocks| vcx.alloc_slice(&blocks)),
+            );
+            let attrs = EnvQuery::new(vcx.tcx()).get_attributes(def_id);
+            let method = if has_prusti_attr(attrs, "gpu_kernel") {
+                method.annotated(vcx.mk_annotation("gpu_kernel", &[method.name]))
+            } else {
+                method
+            };
+
+            Ok((MethodEncOutput { method }, ()))
         })
     }
 
