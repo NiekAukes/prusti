@@ -29,6 +29,10 @@ pub mod simt {
     impl LaunchConfig {
         #[trusted]
         pub fn for_num_elems(_n: u32) -> Self { unimplemented!() }
+        /// Total threads of the launch: the `n` the launch stub receives.
+        #[pure]
+        #[trusted]
+        pub fn num_threads(&self) -> u32 { unimplemented!() }
     }
     impl CudaContext {
         #[trusted]

@@ -425,10 +425,16 @@ impl TaskEncoder for MethodEnc {
                 blocks.map(|blocks| vcx.alloc_slice(&blocks)),
             );
             let attrs = EnvQuery::new(vcx.tcx()).get_attributes(def_id);
-            let method = if has_prusti_attr(attrs, "gpu_kernel") {
-                method.annotated(vcx.mk_annotation("gpu_kernel", &[method.name]))
-            } else {
-                method
+            // The kernel and its launch stub (`m::__launch::k`) share the item name.
+            let tag = ["gpu_kernel", "gpu_launch"]
+                .into_iter()
+                .find(|tag| has_prusti_attr(attrs, tag));
+            let method = match tag {
+                Some(tag) => {
+                    let name = vcx.tcx().item_name(def_id);
+                    method.annotated(vcx.mk_annotation(tag, &[name.as_str()]))
+                }
+                None => method,
             };
 
             Ok((MethodEncOutput { method }, ()))

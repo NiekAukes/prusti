@@ -5,10 +5,11 @@
 //!   `prusti` tool is registered by the Prusti driver for every crate it compiles).
 //! * `#[device]`, `#[launch_bounds]`, ... keep their item unchanged.
 //! * `#[cuda_module] mod m { .. }` keeps every item (kernels expand through their
-//!   own `#[kernel]`, so their specs stay) and adds `#[trusted]` stubs: `m::load` and
-//!   one launcher method per kernel on `m::LoadedModule`. Launchers take
-//!   `(stream, cfg, args..)` with every argument generic, and return
-//!   `Result<(), ::cuda_core::DriverError>`.
+//!   own `#[kernel]`, so their specs stay) and adds a `#[trusted]` `m::load`, one
+//!   `unsafe` launcher method per kernel on `m::LoadedModule` taking
+//!   `(stream, cfg, args..)` (arguments generic), and per kernel a `#[trusted]`
+//!   `#[prusti::gpu_launch]` stub `m::__launch::k(n, args..)` the launcher calls with
+//!   `n = cfg.num_threads()`. All return `Result<(), ::cuda_core::DriverError>`.
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{Attribute, Item, ItemFn, ItemMod};
@@ -50,21 +51,30 @@ passthrough!(
 // `pure` is deliberately absent: it would clash with Prusti's `#[pure]`.
 // `cuda_launch`, `gpu_printf`, `ptx_asm` have no stub yet.
 
-fn launcher(f: &ItemFn) -> proc_macro2::TokenStream {
+/// The launcher method on `LoadedModule` and the tagged stub in `__launch` it calls.
+/// Both are generic: host code passes device buffers, not the kernel's argument types.
+fn launcher(f: &ItemFn) -> (proc_macro2::TokenStream, proc_macro2::TokenStream) {
     let name = &f.sig.ident;
     let vis = &f.vis;
-    let unsafety = &f.sig.unsafety;
     let n = f.sig.inputs.len();
     let tys: Vec<_> = (0..n).map(|i| format_ident!("A{i}")).collect();
-    let args: Vec<_> = (0..n).map(|i| format_ident!("_a{i}")).collect();
-    quote! {
-        #[::prusti_contracts::trusted]
-        #vis #unsafety fn #name<__S, __C, #(#tys),*>(
-            &self, _stream: __S, _cfg: __C, #(#args: #tys),*
+    let args: Vec<_> = (0..n).map(|i| format_ident!("a{i}")).collect();
+    let method = quote! {
+        #vis unsafe fn #name<__S, #(#tys),*>(
+            &self, _stream: __S, cfg: ::cuda_core::simt::LaunchConfig, #(#args: #tys),*
         ) -> ::core::result::Result<(), ::cuda_core::DriverError> {
+            __launch::#name(cfg.num_threads(), #(#args),*)
+        }
+    };
+    let stub = quote! {
+        #[::prusti_contracts::trusted]
+        #[prusti::gpu_launch]
+        pub fn #name<#(#tys),*>(_n: u32, #(#args: #tys),*)
+            -> ::core::result::Result<(), ::cuda_core::DriverError> {
             unimplemented!()
         }
-    }
+    };
+    (method, stub)
 }
 
 #[proc_macro_attribute]
@@ -75,13 +85,13 @@ pub fn cuda_module(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some((_, items)) = m.content.take() else {
         return item;
     };
-    let stubs: Vec<_> = items
+    let (launchers, stubs): (Vec<_>, Vec<_>) = items
         .iter()
         .filter_map(|it| match it {
             Item::Fn(f) if has_attr(&f.attrs, "kernel") => Some(launcher(f)),
             _ => None,
         })
-        .collect();
+        .unzip();
     let (attrs, vis, ident) = (&m.attrs, &m.vis, &m.ident);
     quote! {
         #(#attrs)*
@@ -93,7 +103,9 @@ pub fn cuda_module(_attr: TokenStream, item: TokenStream) -> TokenStream {
                 -> ::core::result::Result<LoadedModule, ::cuda_core::DriverError> {
                 unimplemented!()
             }
-            impl LoadedModule { #(#stubs)* }
+            impl LoadedModule { #(#launchers)* }
+            #[doc(hidden)]
+            pub mod __launch { #(#stubs)* }
         }
     }
     .into()
